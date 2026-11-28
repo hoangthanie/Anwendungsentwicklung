@@ -1,0 +1,17 @@
+# Drittes Artefakt nur für Messungen (zweites, unabhängiges Testset, siehe tools/testset_holdout.py).
+# Liegt bewusst im Backend und nicht unter frontend/artefakte: Es ist kein Beispiel-Dashboard, sondern Messmaterial.
+# Daten: tools/testdaten.py (demo_tickets.csv, synthetisch, fester Seed).
+name: tickets
+titel: Support-Tickets
+ziel: Überblick über Eingang, Bearbeitung und Lösung von Kundenanfragen im Support
+publikum: Leitung Kundenservice
+tabelle: tickets
+spalten:
+- { name: eingang,           typ: datum,   beschreibung: Tag des Ticketeingangs }
+- { name: kanal,             typ: text,    beschreibung: Weg, auf dem das Ticket eingegangen ist }
+- { name: kategorie,         typ: text,    beschreibung: Thema des Tickets }
+- { name: bearbeitungszeit_h, typ: dezimal, beschreibung: Bearbeitungszeit in Stunden }
+- { name: geloest,           typ: bool,    beschreibung: Ticket ist gelöst }
+kpis:
+- name: Tickets je Kanal
+  beschreibung: Anzahl der Tickets je `kanal`.

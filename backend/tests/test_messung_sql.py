@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 import messung_sql
 import testdaten
+from testset_holdout import HOLDOUT
 from testset_sql import TESTSET
 
 from pipeline.harness.validators import fuehre_aus
@@ -27,7 +28,7 @@ class ReferenzLLM:
 
     def antworte(self, prompt, schritt, json_schema=None, versuch=1, modell=None):
         name = re.search(r"^KPI: (.+)$", prompt, re.MULTILINE).group(1)
-        fall = next(f for f in TESTSET if f.name == name)
+        fall = next(f for f in TESTSET + HOLDOUT if f.name == name)
         if fall.referenz is None:
             return json.dumps({"sql": "", "ablehnung": "Dafür gibt es keine Spalte"})
         return json.dumps({"sql": fall.referenz, "ablehnung": ""})
@@ -52,6 +53,7 @@ def test_testdaten_passen_zu_den_erwarteten_werten(tmp_path):
 def test_testdaten_sind_reproduzierbar():
     assert testdaten.sales_zeilen() == testdaten.sales_zeilen()
     assert len(testdaten.sales_zeilen()) == 192 and len(testdaten.aktivitaet_zeilen()) == 495
+    assert testdaten.tickets_zeilen() == testdaten.tickets_zeilen() and len(testdaten.tickets_zeilen()) == 301
 
 
 @pytest.mark.parametrize(
@@ -79,3 +81,51 @@ def test_zusammenfassung_zaehlt_je_schwierigkeit():
 
     assert text.startswith("1 von 2 richtig (einfach 1/1, schwer 0/1); falsch 1")
     assert "Tokens 1.700 rein / 130 raus" in text
+
+
+
+# --- Zweites, unabhängiges Testset (Holdout) ---------------------------------------------------------------------
+
+
+def test_holdout_referenzen_bestehen_alle_pruefschichten(tmp_path):
+    ergebnisse = messung_sql.messe(ReferenzLLM(), HOLDOUT, tmp_path, protokoll=tmp_path / "p.jsonl", ausgabe=lambda t: None)
+
+    assert {e["kpi"]: e["ergebnis"] for e in ergebnisse} == {f.name: "richtig" for f in HOLDOUT}
+
+
+def test_holdout_ist_vom_ersten_testset_getrennt():
+    assert not {f.name for f in HOLDOUT} & {f.name for f in TESTSET}
+    assert not {f.beschreibung for f in HOLDOUT} & {f.beschreibung for f in TESTSET}
+    assert len(HOLDOUT) == 8 and sum(f.referenz is None for f in HOLDOUT) == 1
+
+
+def test_holdout_daten_passen_zu_den_erwarteten_werten(tmp_path):
+    messung_sql.messe(ReferenzLLM(), HOLDOUT, tmp_path, protokoll=tmp_path / "p.jsonl", ausgabe=lambda t: None)
+    faelle = {f.name: f for f in HOLDOUT}
+    db = tmp_path / "tickets.db"
+
+    offen = [n for _, n in fuehre_aus(faelle["Kategorien mit den meisten offenen Tickets"].referenz, db)[1]]
+    alle_offen = [n for _, n in fuehre_aus("SELECT kategorie, COUNT(*) FROM tickets WHERE geloest = 0 GROUP BY kategorie", db)[1]]
+    assert offen == sorted(offen, reverse=True) and len(set(alle_offen)) == len(alle_offen)  # Rangliste eindeutig
+    verhaeltnis = fuehre_aus(faelle["Ticketaufkommen ggü. Vormonat"].referenz, db)[1][0][0]
+    assert verhaeltnis == pytest.approx(28 / 31)
+    for falsch in (1, 31 / 28):  # gleich oder vertauscht: als falsch erkennbar
+        assert not messung_sql.vergleiche([(falsch,)], [(verhaeltnis,)])
+    anteile = [w for _, w in fuehre_aus(faelle["Anteil je Kanal"].referenz, db)[1]]
+    assert sum(anteile) == pytest.approx(100)
+
+    sales = tmp_path / "sales.db"
+    vier = fuehre_aus(faelle["Umsatz der letzten vier Monate"].referenz, sales)[1][0][0]
+
+    def fenster(n):  # Umsatz der letzten n Monate geteilt durch die n Monate davor
+        monate = [w for _, w in fuehre_aus("SELECT strftime('%m', datum) AS m, SUM(umsatz) FROM absatz GROUP BY m ORDER BY m", sales)[1]]
+        return sum(monate[12 - n:]) / sum(monate[12 - 2 * n:12 - n])
+
+    assert vier == pytest.approx(fenster(4))
+    for falsch in (1, 1 / vier, fenster(3), fenster(6)):  # gleich, Kehrwert, Quartal, Halbjahr: alle als falsch erkennbar
+        assert not messung_sql.vergleiche([(falsch,)], [(vier,)])
+
+
+def test_artefakt_fuer_messmaterial_liegt_im_backend():
+    assert messung_sql.artefakt_pfad("tickets").parts[-4:] == ("tools", "testset", "tickets", "artefakt.yaml")
+    assert messung_sql.artefakt_pfad("sales").parts[-4:] == ("frontend", "artefakte", "sales", "artefakt.yaml")

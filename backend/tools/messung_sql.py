@@ -1,6 +1,6 @@
 """Messung von Schritt 2: Wie viele KPIs aus dem Testset löst ein Modell richtig, mit welchem Aufwand?
 
-Für jede KPI aus tools/testset_sql.py läuft Schritt 2 genau wie in der Pipeline (Prompt, Prüfschichten,
+Für jede KPI aus tools/testset_sql.py (oder dem Holdout, tools/testset_holdout.py) läuft Schritt 2 genau wie in der Pipeline (Prompt, Prüfschichten,
 Reparaturschleife, auf Wunsch Eskalation). Das geprüfte SQL wird danach auf den Testdaten ausgeführt und mit der
 Referenz verglichen. So lassen sich Modelle und spätere Varianten (z. B. Intent Layer) auf denselben Fällen
 vergleichen, statt einzelne Probeläufe von Hand auszuwerten.
@@ -18,6 +18,7 @@ Aufruf (aus dem Ordner backend, venv aktiv, Ollama läuft):
     python tools/messung_sql.py --modell qwen3:8b
     python tools/messung_sql.py --modell qwen3:8b --fallback qwen3:14b     mit Eskalation wie in der Pipeline
     python tools/messung_sql.py --modell qwen3:8b --fall Zielerreichung    nur Fälle, deren Name das enthält
+    python tools/messung_sql.py --modell qwen3:8b --testset holdout        zweites, unabhängiges Testset
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from pathlib import Path
 import testdaten
 import yaml
 from dashboard_framework.models.artefakt import Artefakt
+from testset_holdout import HOLDOUT
 from testset_sql import TESTSET, Fall
 
 from pipeline.harness.llm import LLM, LLMFehler
@@ -43,6 +45,7 @@ from pipeline.schritte.schritt2_query import SqlFehler, erzeuge_sql
 
 BACKEND = Path(__file__).resolve().parent.parent
 ARTEFAKTE = BACKEND.parent / "frontend" / "artefakte"
+TESTSETS = {"entwicklung": TESTSET, "holdout": HOLDOUT}  # holdout: Vorregistrierung in tools/testset_holdout.py
 RUNS = BACKEND / "runs"
 ERGEBNIS_CSV = RUNS / "messung_sql.csv"
 PROTOKOLL = RUNS / "messung_sql.jsonl"
@@ -72,9 +75,15 @@ def vergleiche(ist: list[tuple], soll: list[tuple], reihenfolge: bool = False) -
     return all(_gleich(a, b) for zeile_ist, zeile_soll in zip(ist, soll, strict=True) for a, b in zip(zeile_ist, zeile_soll, strict=True))
 
 
+def artefakt_pfad(datensatz: str) -> Path:
+    """Beispiel-Artefakte liegen im Frontend; reines Messmaterial (z. B. tickets) unter tools/testset/."""
+    eigenes = BACKEND / "tools" / "testset" / datensatz / "artefakt.yaml"
+    return eigenes if eigenes.exists() else ARTEFAKTE / datensatz / "artefakt.yaml"
+
+
 def _artefakt(datensatz: str, faelle: list[Fall]) -> Artefakt:
     """Das echte Artefakt des Datensatzes, aber mit den KPIs aus dem Testset."""
-    daten = yaml.safe_load((ARTEFAKTE / datensatz / "artefakt.yaml").read_text(encoding="utf-8"))
+    daten = yaml.safe_load(artefakt_pfad(datensatz).read_text(encoding="utf-8"))
     daten["kpis"] = [{"name": f.name, "beschreibung": f.beschreibung} for f in faelle]
     return Artefakt.aus_dict(daten)
 
@@ -175,19 +184,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--modell", required=True, help="Hauptmodell, z. B. qwen3:8b")
     parser.add_argument("--fallback", default="", help="Fallback-Modell für die Eskalation; ohne Angabe: keine Eskalation")
     parser.add_argument("--fall", default="", help="nur Fälle, deren Name diesen Text enthält")
+    parser.add_argument(
+        "--testset", choices=list(TESTSETS), default="entwicklung",
+        help="entwicklung: 15 KPIs (tools/testset_sql.py); holdout: 8 unabhängige KPIs (tools/testset_holdout.py)",
+    )
     argumente = parser.parse_args(argv)
-    faelle = [f for f in TESTSET if argumente.fall.lower() in f.name.lower()]
+    faelle = [f for f in TESTSETS[argumente.testset] if argumente.fall.lower() in f.name.lower()]
     if not faelle:
         print(f"Kein Fall enthält '{argumente.fall}'.", file=sys.stderr)
         return 1
-    kennung = f"{datetime.now():%Y-%m-%dT%H:%M:%S}_messung_{argumente.modell}"
+    kennung = f"{datetime.now():%Y-%m-%dT%H:%M:%S}_messung_{argumente.testset}_{argumente.modell}"
     try:
         llm = LLM(modell=argumente.modell, fallback_modell=argumente.fallback, protokoll=PROTOKOLL, lauf=kennung)
     except LLMFehler as fehler:
         print(fehler, file=sys.stderr)
         return 1
     eskalation = f", Eskalation an {argumente.fallback}" if argumente.fallback else ", ohne Eskalation"
-    print(f"Messung {kennung}: {len(faelle)} Fälle mit {argumente.modell}{eskalation}")
+    print(f"Messung {kennung}: {len(faelle)} Fälle aus dem Testset {argumente.testset} mit {argumente.modell}{eskalation}")
     ergebnisse = messe(llm, faelle, RUNS / "messung")
     speichere(ergebnisse)
     print(f"\n{argumente.modell}: {zusammenfassung(ergebnisse)}")
