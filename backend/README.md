@@ -19,6 +19,7 @@ Schritt 3 liegt nicht hier, sondern bei Dominik unter `frontend/src/dashboard_fr
 | `src/pipeline/harness/validators.py` | Prüfschichten für generiertes SQL (ADR 0008), u. a. „ein Einzelwert hat genau eine Spalte“, „FROM vorhanden“ und „keine Division zweier ganzer Zahlen“; jedes SQL läuft bei der Prüfung höchstens 10 Sekunden | 5.4 |
 | `src/pipeline/schritte/schritt1_datenmodell.py` | CSV prüfen und in SQLite laden, Schema (Spalten, Typ, Beispielwerte) aus der Datenbank lesen und gegen das Artefakt abgleichen, ohne Sprachmodell (ADR 0007) | 5.3 |
 | `src/pipeline/schritte/schritt2_query.py` | je KPI ein SQL vom Sprachmodell, geprüft durch die Prüfschichten, mit Reparaturschleife (höchstens 3 Versuche, danach einmal das Fallback-Modell) | 5.4 |
+| `src/pipeline/intent.py` | Prototyp Intent Layer (ADR 0010): Das Modell beschreibt die KPI in einer festen Struktur, der Code prüft sie gegen die Daten und baut daraus das SQL; was nicht hineinpasst, übernimmt Schritt 2. Noch nicht in `run.py` eingebunden | 8.3 |
 | `src/pipeline/schritte/schritt4_doku.py` | Beschreibung des Dashboards für den Anwender (Tab „Über dieses Dashboard“ und `README.md` im Paket): Fakten aus der Vorlage, nur die Erklärtexte vom Sprachmodell (ein Aufruf) | 5.6 |
 | `src/pipeline/run.py` | ein Aufruf erzeugt das vollständige Paket: `pipeline()` für das Frontend, Befehl `dashframe-run` für das Terminal | 5.7 |
 | `tools/testdaten.py` | synthetische Testdaten mit festem Seed: Sales (192 Zeilen), Aktivitätsmonitor (495 Zeilen), Support-Tickets (301 Zeilen, nur Messung) | – |
@@ -124,7 +125,10 @@ python tools/messung_sql.py --modell qwen3:8b
 python tools/messung_sql.py --modell qwen3:8b --fallback qwen3:14b
 python tools/messung_sql.py --modell qwen3:8b --fall Zielerreichung
 python tools/messung_sql.py --modell qwen3:8b --testset holdout
+python tools/messung_sql.py --modell qwen3:8b --variante intent
 ```
+
+`--variante intent` misst über den Intent Layer statt über Schritt 2 wie heute. Die Spalte `weg` in der CSV zeigt, ob das SQL aus der Struktur gebaut wurde (`intent`) oder Schritt 2 übernehmen musste (`schritt2`), die Spalte `klartext`, was laut Struktur gerechnet wird.
 
 `--testset holdout` misst das zweite, unabhängige Testset (8 KPIs). An ihm wird nichts entwickelt oder angepasst; Regeln, Varianten und Entscheidungsregel sind vorab in `tools/testset_holdout.py` festgelegt (Vorregistrierung).
 

@@ -19,6 +19,10 @@ Aufruf (aus dem Ordner backend, venv aktiv, Ollama läuft):
     python tools/messung_sql.py --modell qwen3:8b --fallback qwen3:14b     mit Eskalation wie in der Pipeline
     python tools/messung_sql.py --modell qwen3:8b --fall Zielerreichung    nur Fälle, deren Name das enthält
     python tools/messung_sql.py --modell qwen3:8b --testset holdout        zweites, unabhängiges Testset
+    python tools/messung_sql.py --modell qwen3:8b --variante intent        über den Intent Layer (ADR 0010)
+
+Variante intent: Das Modell füllt die Struktur aus src/pipeline/intent.py, der Code baut das SQL. Die Spalte "weg" in
+der CSV zeigt, ob das SQL aus der Struktur stammt ("intent") oder Schritt 2 übernehmen musste ("schritt2").
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from dashboard_framework.models.artefakt import Artefakt
 from testset_holdout import HOLDOUT
 from testset_sql import TESTSET, Fall
 
+from pipeline import intent
 from pipeline.harness.llm import LLM, LLMFehler
 from pipeline.harness.validators import fuehre_aus
 from pipeline.schritte import schritt1_datenmodell
@@ -46,13 +51,14 @@ from pipeline.schritte.schritt2_query import SqlFehler, erzeuge_sql
 BACKEND = Path(__file__).resolve().parent.parent
 ARTEFAKTE = BACKEND.parent / "frontend" / "artefakte"
 TESTSETS = {"entwicklung": TESTSET, "holdout": HOLDOUT}  # holdout: Vorregistrierung in tools/testset_holdout.py
+VARIANTEN = ["schritt2", "intent"]  # schritt2: wie in der Pipeline heute; intent: Intent Layer (ADR 0010)
 RUNS = BACKEND / "runs"
 ERGEBNIS_CSV = RUNS / "messung_sql.csv"
 PROTOKOLL = RUNS / "messung_sql.jsonl"
 TOLERANZ_ABS, TOLERANZ_REL = 0.01, 0.005  # gerundete Ergebnisse (z. B. ROUND(x, 2)) zählen als richtig
 SPALTEN_CSV = [
     "zeit", "lauf", "modell", "fallback", "datensatz", "kpi", "schwierigkeit", "ergebnis", "versuche", "eskaliert",
-    "tokens_in", "tokens_out", "dauer_s", "sql", "fehler", "ist",
+    "tokens_in", "tokens_out", "dauer_s", "sql", "fehler", "ist", "testset", "variante", "weg", "klartext",
 ]
 
 
@@ -98,7 +104,9 @@ def _anzahl_zeilen(protokoll: Path) -> int:
     return len(protokoll.read_text(encoding="utf-8").splitlines()) if protokoll.exists() else 0
 
 
-def messe(llm, faelle: list[Fall], ordner: Path, protokoll: Path = PROTOKOLL, ausgabe=print) -> list[dict]:
+def messe(
+    llm, faelle: list[Fall], ordner: Path, protokoll: Path = PROTOKOLL, ausgabe=print, variante: str = "schritt2", testset: str = ""
+) -> list[dict]:
     """Misst alle Fälle mit dem übergebenen llm und liefert je Fall ein Ergebnis-Dict (Spalten wie SPALTEN_CSV)."""
     daten = testdaten.schreibe_alle(ordner)
     ergebnisse: list[dict] = []
@@ -112,11 +120,18 @@ def messe(llm, faelle: list[Fall], ordner: Path, protokoll: Path = PROTOKOLL, au
         for fall, kpi in zip(eigene, artefakt.kpis, strict=True):
             vorher = _anzahl_zeilen(protokoll)
             start = time.perf_counter()
-            sql, fehler, ist = "", "", ""
+            sql, fehler, ist, satz = "", "", "", ""
+            weg = "schritt2"  # bei Variante intent: Ablehnung und Abbruch kommen immer aus Schritt 2 (nach der Übergabe)
             try:
-                sql = erzeuge_sql(
-                    kpi, schema, artefakt.tabelle, llm, db, beschreibungen=beschreibungen, datumsspalten=datumsspalten
-                )
+                if variante == "intent":
+                    gebaut = intent.erzeuge_sql(
+                        kpi, schema, artefakt.tabelle, llm, db, beschreibungen=beschreibungen, datumsspalten=datumsspalten
+                    )
+                    sql, satz, weg = gebaut.sql, gebaut.klartext, gebaut.weg
+                else:
+                    sql = erzeuge_sql(
+                        kpi, schema, artefakt.tabelle, llm, db, beschreibungen=beschreibungen, datumsspalten=datumsspalten
+                    )
                 _, zeilen = fuehre_aus(sql, db)
                 ist = str(zeilen[:3])[:200]
                 if fall.referenz is None:
@@ -147,8 +162,13 @@ def messe(llm, faelle: list[Fall], ordner: Path, protokoll: Path = PROTOKOLL, au
                 "sql": sql,
                 "fehler": fehler,
                 "ist": ist,
+                "testset": testset,
+                "variante": variante,
+                "weg": weg,
+                "klartext": satz,
             })
-            ausgabe(f"  {ergebnis:<9} {fall.name}  ({len(aufrufe)} Aufruf(e), {ergebnisse[-1]['dauer_s']} s)")
+            ueber = " über Schritt 2" if variante == "intent" and weg == "schritt2" else ""
+            ausgabe(f"  {ergebnis:<9} {fall.name}  ({len(aufrufe)} Aufruf(e){ueber}, {ergebnisse[-1]['dauer_s']} s)")
     return ergebnisse
 
 
@@ -172,6 +192,16 @@ def zusammenfassung(ergebnisse: list[dict]) -> str:
 def speichere(ergebnisse: list[dict], ziel: Path = ERGEBNIS_CSV) -> None:
     neu = not ziel.exists()
     ziel.parent.mkdir(parents=True, exist_ok=True)
+    if not neu:
+        with ziel.open(encoding="utf-8", newline="") as datei:
+            kopf = next(csv.reader(datei, delimiter=";"), [])
+        if kopf != SPALTEN_CSV:  # ältere Datei mit weniger Spalten: einmal mit neuem Kopf umschreiben, nichts geht verloren
+            with ziel.open(encoding="utf-8", newline="") as datei:
+                alte = list(csv.DictReader(datei, delimiter=";"))
+            with ziel.open("w", encoding="utf-8", newline="") as datei:
+                schreiber = csv.DictWriter(datei, fieldnames=SPALTEN_CSV, delimiter=";", restval="")
+                schreiber.writeheader()
+                schreiber.writerows({k: zeile.get(k, "") for k in SPALTEN_CSV} for zeile in alte)
     with ziel.open("a", encoding="utf-8", newline="") as datei:
         schreiber = csv.DictWriter(datei, fieldnames=SPALTEN_CSV, delimiter=";")
         if neu:
@@ -180,7 +210,7 @@ def speichere(ergebnisse: list[dict], ziel: Path = ERGEBNIS_CSV) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Misst Schritt 2 auf dem Testset (tools/testset_sql.py).")
+    parser = argparse.ArgumentParser(description="Misst Schritt 2 auf einem Testset (tools/testset_sql.py, tools/testset_holdout.py).")
     parser.add_argument("--modell", required=True, help="Hauptmodell, z. B. qwen3:8b")
     parser.add_argument("--fallback", default="", help="Fallback-Modell für die Eskalation; ohne Angabe: keine Eskalation")
     parser.add_argument("--fall", default="", help="nur Fälle, deren Name diesen Text enthält")
@@ -188,20 +218,24 @@ def main(argv: list[str] | None = None) -> int:
         "--testset", choices=list(TESTSETS), default="entwicklung",
         help="entwicklung: 15 KPIs (tools/testset_sql.py); holdout: 8 unabhängige KPIs (tools/testset_holdout.py)",
     )
+    parser.add_argument("--variante", choices=VARIANTEN, default="schritt2", help="schritt2: wie heute; intent: Intent Layer")
     argumente = parser.parse_args(argv)
     faelle = [f for f in TESTSETS[argumente.testset] if argumente.fall.lower() in f.name.lower()]
     if not faelle:
         print(f"Kein Fall enthält '{argumente.fall}'.", file=sys.stderr)
         return 1
-    kennung = f"{datetime.now():%Y-%m-%dT%H:%M:%S}_messung_{argumente.testset}_{argumente.modell}"
+    kennung = f"{datetime.now():%Y-%m-%dT%H:%M:%S}_messung_{argumente.testset}_{argumente.variante}_{argumente.modell}"
     try:
         llm = LLM(modell=argumente.modell, fallback_modell=argumente.fallback, protokoll=PROTOKOLL, lauf=kennung)
     except LLMFehler as fehler:
         print(fehler, file=sys.stderr)
         return 1
     eskalation = f", Eskalation an {argumente.fallback}" if argumente.fallback else ", ohne Eskalation"
-    print(f"Messung {kennung}: {len(faelle)} Fälle aus dem Testset {argumente.testset} mit {argumente.modell}{eskalation}")
-    ergebnisse = messe(llm, faelle, RUNS / "messung")
+    print(
+        f"Messung {kennung}: {len(faelle)} Fälle aus dem Testset {argumente.testset}, Variante {argumente.variante},"
+        f" mit {argumente.modell}{eskalation}"
+    )
+    ergebnisse = messe(llm, faelle, RUNS / "messung", variante=argumente.variante, testset=argumente.testset)
     speichere(ergebnisse)
     print(f"\n{argumente.modell}: {zusammenfassung(ergebnisse)}")
     print(f"Details: {ERGEBNIS_CSV}")

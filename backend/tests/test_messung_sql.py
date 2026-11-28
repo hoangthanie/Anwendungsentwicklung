@@ -129,3 +129,26 @@ def test_holdout_daten_passen_zu_den_erwarteten_werten(tmp_path):
 def test_artefakt_fuer_messmaterial_liegt_im_backend():
     assert messung_sql.artefakt_pfad("tickets").parts[-4:] == ("tools", "testset", "tickets", "artefakt.yaml")
     assert messung_sql.artefakt_pfad("sales").parts[-4:] == ("frontend", "artefakte", "sales", "artefakt.yaml")
+
+
+
+def test_aeltere_csv_bekommt_die_neuen_spalten_ohne_datenverlust(tmp_path):
+    ziel = tmp_path / "messung.csv"
+    ziel.write_text("zeit;lauf;modell;kpi;ergebnis\n2026-11-28T10:00:00;l1;qwen3:8b;Umsatz nach Region;richtig\n", encoding="utf-8")
+    neu = dict.fromkeys(messung_sql.SPALTEN_CSV, "") | {"kpi": "Lösungsquote", "variante": "intent", "weg": "intent"}
+
+    messung_sql.speichere([neu], ziel)
+
+    import csv
+    with ziel.open(encoding="utf-8", newline="") as datei:
+        zeilen = list(csv.DictReader(datei, delimiter=";"))
+    assert list(zeilen[0]) == messung_sql.SPALTEN_CSV
+    assert (zeilen[0]["kpi"], zeilen[0]["ergebnis"], zeilen[0]["variante"]) == ("Umsatz nach Region", "richtig", "")
+    assert (zeilen[1]["kpi"], zeilen[1]["variante"], zeilen[1]["weg"]) == ("Lösungsquote", "intent", "intent")
+
+
+def test_variante_und_testset_stehen_in_jeder_zeile(tmp_path):
+    ergebnisse = messung_sql.messe(
+        ReferenzLLM(), TESTSET[:2], tmp_path, protokoll=tmp_path / "p.jsonl", ausgabe=lambda t: None, testset="entwicklung"
+    )
+    assert {(e["testset"], e["variante"], e["weg"], e["klartext"]) for e in ergebnisse} == {("entwicklung", "schritt2", "schritt2", "")}

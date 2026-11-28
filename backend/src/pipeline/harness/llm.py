@@ -152,11 +152,12 @@ class LLM:
         return text, not abgeschnitten and gueltiges_json
 
     def protokolliere_pruefung(
-        self, schritt: str, versuch: int, sql: str, fehler: str = "", modell: str | None = None
+        self, schritt: str, versuch: int, sql: str, fehler: str = "", modell: str | None = None, zusatz: dict | None = None
     ) -> None:
         """Ergebnis der Prüfung eines Versuchs ins Run-Protokoll: das geprüfte SQL und, falls abgelehnt, die Meldung.
 
         So lässt sich nachträglich nachvollziehen, woran ein Versuch gescheitert ist (Messreihe 8.3).
+        zusatz sind weitere Felder der Zeile, z. B. die Struktur und der Klartext beim Intent Layer (ADR 0010).
         """
         self._protokolliere({
             "zeit": datetime.now().isoformat(timespec="seconds"),
@@ -168,6 +169,7 @@ class LLM:
             "ergebnis": "abgelehnt" if fehler else "bestanden",
             "sql": sql,
             "fehler": fehler,
+            **(zusatz or {}),
         })
 
     def _protokolliere(self, zeile: dict) -> None:
