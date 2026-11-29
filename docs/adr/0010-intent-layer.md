@@ -35,11 +35,13 @@ Die Prüfungen sind auf keinen Datensatz zugeschnitten: Sie arbeiten nur mit dem
 ## Methodik: Vorregistrierung und zweites Testset
 Damit der Prototyp nicht nur auf die 15 KPIs passt, an denen er entwickelt wurde, gab es ein zweites, unabhängiges Testset (Holdout, `backend/tools/testset_holdout.py`): 8 KPIs, davon 6 auf dem neuen Datensatz Support-Tickets (mit einer Ja/Nein-Spalte), eine außerhalb des Schemas („Anteil je Kanal“) und eine nicht berechenbare („Reisekosten je Person“).
 
-Reihenfolge, belegt durch die Git-Historie des Branches `feature/intent-prototyp`:
+Reihenfolge laut den Commits auf dem Branch `feature/intent-prototyp`:
 1. 28.11., 22:07 – Commit „Zweites Testset (Holdout) mit Vorregistrierung“: KPIs, Referenzen, Daten, eingefrorenes Schema, Varianten, Hauptkennzahl und Entscheidungsregel, bevor ein Modell das Testset sah und bevor Code für den Intent Layer existierte.
 2. 28.11.–29.11. – Entwicklung des Intent Layers ausschließlich mit dem ersten Testset (drei Iterationen, siehe Belege).
 3. 29.11., 00:41:12 – Commit „Intent Layer (Prototyp) und Messvariante intent – eingefroren vor dem Holdout“.
 4. 29.11., ab 00:41:27 – sechs Holdout-Läufe, jeder genau einmal, ohne Neustart.
+
+Hinweis: Die Commits wurden erst nach den Messungen auf GitHub übertragen (29.11., nach 01:13). Die Reihenfolge belegen deshalb die Zeitstempel der lokalen Commits, nicht der Zeitpunkt des Pushs. Diese Zeitstempel setzt der eigene Rechner; sie sind also kein unabhängiger Beleg (siehe Grenzen).
 
 Entscheidungsregel (vorab festgelegt): Der Intent Layer gilt als Gewinn, wenn er auf dem Holdout die stillen Fehler gegenüber Schritt 2 wie heute mit demselben Modell mindestens halbiert und dabei höchstens eine KPI mehr abbricht oder fälschlich ablehnt.
 
@@ -108,3 +110,4 @@ Offen für den Jour fixe: Entscheidet sich das Team bei der Modellwahl für qwen
 - Kleine Stichprobe: 15 + 8 KPIs, je Variante ein Lauf (temperature 0, reproduzierbar, aber ohne Streuung über Formulierungen).
 - Testsets, Referenzen und Intent Layer stammen vom selben Entwickler. Gegenmaßnahmen: Vorregistrierung vor dem Intent-Code, neuer Datensatz, Formulierungen in Anwendersprache und bewusst anders als im ersten Testset, Entwicklung nur am ersten Testset. Die verbleibende Unschärfe: Der Entwickler kannte beim Bau des Intent Layers die Holdout-KPIs. Abweichungen vom ursprünglichen Plan stehen in der Vorregistrierung (Abschnitt 7).
 - Die Prozent-Prüfung hängt an deutschen Suchwörtern.
+- Die Reihenfolge von Vorregistrierung, Einfrieren und Messung ist nur durch die lokalen Commit-Zeitstempel belegt, weil die Commits erst nach den Messungen gepusht wurden. Für künftige Vorregistrierungen: vor der ersten Messung pushen, dann trägt GitHub einen unabhängigen Zeitpunkt.
