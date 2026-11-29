@@ -94,7 +94,7 @@ Mit `tools/messung_sql.py` liefen 15 KPIs mit Referenzwerten (9 Sales, 6 Aktivit
 
 **Befunde**
 - **Eskalation hilft nicht gegen stille Fehler.** Die letzte Zeile ist identisch mit der ersten: Alle Fehler von qwen3:8b bestanden sämtliche Schichten, eskaliert wird aber nur, wenn alle Versuche scheitern.
-- **qwen3.5:35b-a3b** löst am meisten und braucht die wenigsten Tokens, weil es fast nie einen zweiten Versuch braucht; je KPI rund 1,5–2 s statt 0,7–1 s bei qwen3:8b (Modellwahl: siehe ADR 0010).
+- **qwen3.5:35b-a3b** löst am meisten und braucht die wenigsten Tokens, weil es fast nie einen zweiten Versuch braucht; je KPI rund 1,5–2 s statt 0,7–1 s bei qwen3:8b (Modellwahl: siehe ADR 0006, Nachtrag 29.11.2026).
 - **Fehlerarten** (alle 22 Fehlschläge, SQL aus dem Run-Protokoll):
 
 | Fehlerart | Modelle | durch Prüfung abfangbar? |
@@ -137,6 +137,22 @@ Stille Fehler (geprüftes, aber falsches SQL, das im Dashboard landen würde) in
 
 **Was bleibt:** Die verbleibenden stillen Fehler sind Verständnisfehler: Zähler und Nenner vertauscht (8b), Quartal als Monat bzw. Woche (8b, 35b), Einzelwert als Monatsreihe (14b), ungefragte Aufschlüsselung (8b), Ersatzgröße ohne vorherige Nachfrage (30b). Prüfschichten ohne Wissen über die Absicht können sie nicht erkennen (siehe ADR 0010).
 
-**Folgerung für die Modellwahl (Entscheidung im Jour fixe):** qwen3:14b und qwen3.5:35b-a3b lösen beide 14 von 15. qwen3:14b passt vollständig in 12 GB Grafikspeicher und ist als Fallback ohnehin installiert; qwen3.5:35b-a3b braucht rund 40 % weniger Tokens, lehnt nicht berechenbare KPIs direkt ab und setzt beim Kunden mindestens 32 GB Arbeitsspeicher voraus. Weil die Eskalation stille Fehler nicht abfängt, entscheidet das Hauptmodell für Schritt 2 über die Qualität, nicht das Fallback-Modell.
+**Folgerung für die Modellwahl (Entscheidung im Jour fixe):** qwen3:14b und qwen3.5:35b-a3b lösen beide 14 von 15. qwen3:14b passt vollständig in 12 GB Grafikspeicher und ist als Fallback ohnehin installiert; qwen3.5:35b-a3b braucht rund 40 % weniger Tokens, lehnt nicht berechenbare KPIs direkt ab und setzt beim Kunden mindestens 32 GB Arbeitsspeicher voraus. Weil die Eskalation stille Fehler nicht abfängt, entscheidet das Hauptmodell für Schritt 2 über die Qualität, nicht das Fallback-Modell. **Stand 29.11.:** Nach dem Holdout ist qwen3.5:35b-a3b als Hauptmodell vorgeschlagen, Begründung in ADR 0006 (Nachtrag 29.11.2026).
 
 **Einschränkung – Überanpassung:** Die neuen Schichten sind allgemein formuliert, wurden aber auf genau diesem Testset gefunden und auf denselben 15 KPIs nachgemessen. Die Verbesserung ist deshalb ein Hinweis, kein Beleg. Belastbar wird sie erst mit einem zweiten, unabhängigen Testset, an dem nichts mehr angepasst wird (geplant vor dem Jour fixe).
+
+## Nachtrag 29.11.2026: Prüfschichten auf dem Holdout
+Die Einschränkung oben (Überanpassung) ist inzwischen geprüft: Das zweite, unabhängige Testset (8 KPIs, `backend/tools/testset_holdout.py`, vorregistriert) lief mit Schritt 2 wie heute, also mit allen Schichten aus diesem ADR, je Modell einmal (Einzelheiten und Methodik in ADR 0010).
+
+| Modell | richtig | stille Fehler | Abbruch | fälschlich abgelehnt |
+|---|---|---|---|---|
+| qwen3:8b | 4/8 | 3 | 1 | 0 |
+| qwen3:14b | 6/8 | 2 | 0 | 0 |
+| qwen3.5:35b-a3b | 7/8 | 0 | 1 | 0 |
+
+**Befunde:**
+- Die Schichten haben auf neuen KPIs keine richtige Antwort abgelehnt. Die Abbrüche sind ehrlich: Das Modell fand für „Umsatz der letzten vier Monate“ in drei Versuchen kein gültiges SQL (8b: ungültige Syntax, 35b: dreimal ein leerer Wert).
+- Die stillen Fehler sind wieder Verständnisfehler: Verhältnis vertauscht (8b), beide Zeiträume um einen Monat verschoben (14b), ungefragter Filter auf gelöste Tickets (8b), Ersatzgröße statt Ablehnung bei „Reisekosten je Person“ (8b: `SUM(dauer_min)`, 14b: `SUM(dauer_min) * 0.5`).
+- Die Regel „zweimal dieselbe fehlende Spalte → nicht berechenbar“ greift bei den Reisekosten nicht, weil die Modelle gar keine fehlende Spalte verlangen, sondern sofort eine vorhandene als Ersatz nehmen. Das ist mit einer Prüfung am SQL nicht zu erkennen.
+
+**Folgerung:** Die Schichten verallgemeinern, was Syntax und Form angeht. Gegen Verständnisfehler helfen sie nicht; dort entscheidet das Modell (ADR 0006, Nachtrag 29.11.2026) und der Intent Layer (ADR 0010).

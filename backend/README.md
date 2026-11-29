@@ -66,7 +66,7 @@ Die `.env` bleibt lokal und wird nicht eingecheckt.
 | Variable | Bedeutung |
 |---|---|
 | `OLLAMA_URL` | Adresse des Ollama-Servers |
-| `MODELL` | Standardmodell, laut ADR 0006 `qwen3:8b` |
+| `MODELL` | Standardmodell, derzeit `qwen3:8b`; vorgeschlagen ist `qwen3.5:35b-a3b` (ADR 0006, Nachtrag 29.11.2026, Beschluss im Jour fixe) |
 | `FALLBACK_MODELL` | Ausweichmodell, wenn die Antwort abgeschnitten oder kein gültiges JSON ist; leer = kein Fallback. Das Modell muss installiert sein (`ollama pull qwen3:14b`); fehlt es, bleibt die erste Antwort erhalten |
 
 Das Run-Protokoll `runs/metrics.jsonl` hat zwei Arten von Zeilen, erkennbar am Feld `art`:

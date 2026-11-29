@@ -87,11 +87,12 @@ Lücke der Vorregistrierung: Sie legte weder fest, was bei 0 stillen Fehlern gil
 Der Intent Layer bleibt **Prototyp im Backend und wird vor dem Code-Freeze am 15.01.2027 nicht in `run.py` eingebunden.**
 
 Begründung:
-- Ein klar gemessener Nutzen nach der vorab festgelegten Regel liegt nur für qwen3:14b vor, für das derzeit gesetzte Modell qwen3:8b (ADR 0006) nicht, für qwen3.5:35b-a3b ist er nach der Regel nicht entscheidbar. Das erfüllt die Bedingung des Mittelwegs („Einbau nur bei klar gemessenem Nutzen“) nicht.
+- Ein klar gemessener Nutzen nach der vorab festgelegten Regel liegt nur für qwen3:14b vor, für qwen3:8b nicht, für qwen3.5:35b-a3b ist er nach der Regel nicht entscheidbar. Das erfüllt die Bedingung des Mittelwegs („Einbau nur bei klar gemessenem Nutzen“) nicht.
+- Für das jetzt vorgeschlagene Hauptmodell qwen3.5:35b-a3b (ADR 0006, Nachtrag 29.11.2026) hat Schritt 2 wie heute auf dem Holdout schon 0 stille Fehler; der Intent Layer verbessert dort nur die Abbrüche (1 → 0).
 - Sein größter Vorteil, der lesbare Klartext, entfaltet sich erst mit einem Bestätigungsschritt im Frontend. Der würde Mehraufwand für das Frontend bedeuten, den der Mittelweg ausschließt.
 - Die Timebox endet am Jour fixe; danach haben PSP 7.3 und 7.4 Vorrang.
 
-Offen für den Jour fixe: Entscheidet sich das Team bei der Modellwahl für qwen3:14b, kann über einen Einbau neu entschieden werden, weil der Nutzen für dieses Modell belegt ist.
+Offen für den Jour fixe: Entscheidet sich das Team bei der Modellwahl für qwen3:14b (in ADR 0006 als kleines Profil vorgesehen), kann über einen Einbau neu entschieden werden, weil der Nutzen für dieses Modell belegt ist.
 
 ## Konsequenzen
 - Code in `backend/src/pipeline/intent.py`, Tests in `backend/tests/test_intent.py`; Messung über `python tools/messung_sql.py --variante intent` (Spalten `weg` und `klartext` in der CSV).
