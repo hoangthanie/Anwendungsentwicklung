@@ -12,7 +12,8 @@ Neue Entscheidung: `0000-vorlage.md` kopieren, nächste Nummer vergeben, als PR 
 | [0003](0003-ein-generisches-image.md) | Ein generisches Runner-Image + Konfiguration statt generiertem Code | angenommen |
 | [0004](0004-harness.md) | Agent-Harness: eigene Mini-Harness statt OpenCode | vorgeschlagen |
 | [0005](0005-github-actions.md) | GitHub + GitHub Actions für Repo und CI/CD | angenommen |
-| [0006](0006-modellwahl.md) | Modellwahl: qwen3:8b ohne Denkmodus | vorgeschlagen |
+| [0006](0006-modellwahl.md) | Modellwahl: ohne Denkmodus; Hauptmodell qwen3.5:35b-a3b statt qwen3:8b (revidiert 29.11.2026) | vorgeschlagen |
 | [0007](0007-schritt1-deterministisch.md) | Schritt 1 deterministisch, Daten über die gemeinsamen Bausteine laden | vorgeschlagen |
 | [0008](0008-pruefschichten-sql.md) | Prüfschichten für generiertes SQL | vorgeschlagen |
 | [0009](0009-schritt4-und-pipeline-lauf.md) | Schritt 4 und Pipeline-Lauf: Doku für den Anwender, ein Aufruf, keine halben Pakete | vorgeschlagen |
+| [0010](0010-intent-layer.md) | Intent Layer für Schritt 2: Prototyp gemessen, vorerst nicht in die Pipeline | vorgeschlagen |

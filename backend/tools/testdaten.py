@@ -3,12 +3,14 @@
 - demo_sales.csv      192 Zeilen, Sales-Artefakt (frontend/artefakte/sales), gleiche Werte wie
                       frontend/examples/sales/make_demo_db.py (Seed 42)
 - demo_aktivitaet.csv Aktivitäten eines Teams von Januar bis Juni 2026, Artefakt frontend/artefakte/aktivitaet (Seed 7)
+- demo_tickets.csv    Support-Tickets von Januar bis September 2026, Artefakt tools/testset/tickets (Seed 12),
+                      nur für das zweite Testset (tools/testset_holdout.py)
 
 Format wie ein Export aus deutschem Excel: Semikolon, Datum TT.MM.JJJJ, Dezimalkomma. Keine echten Personen oder
 Unternehmensdaten, die Namen sind ausgedacht.
 
 Aufruf (aus dem Ordner backend, venv aktiv):
-    python tools/testdaten.py            schreibt beide Dateien nach runs/
+    python tools/testdaten.py            schreibt alle Dateien nach runs/
 """
 
 from __future__ import annotations
@@ -54,6 +56,32 @@ def aktivitaet_zeilen() -> list[tuple]:
     return zeilen
 
 
+def tickets_zeilen() -> list[tuple]:
+    """(eingang, kanal, kategorie, bearbeitungszeit_h, geloest) an Werktagen von Januar bis September 2026.
+
+    Kanäle und Kategorien sind unterschiedlich gewichtet, Lösungsquote und Bearbeitungszeit hängen von der Kategorie ab.
+    Seed 12 ist so gewählt, dass Ranglisten eindeutig sind (keine Gleichstände) und das Aufkommen im letzten Monat
+    vom Vormonat abweicht (sonst fiele ein vertauschter Vergleich nicht auf).
+    """
+    kanaele = {"Telefon": 35, "E-Mail": 30, "Chat": 20, "Portal": 15}
+    kategorien = {"Rechnung": 28, "Lieferung": 24, "Technik": 20, "Konto": 16, "Sonstiges": 12}
+    loesungsquote = {"Rechnung": 0.9, "Lieferung": 0.8, "Technik": 0.6, "Konto": 0.85, "Sonstiges": 0.75}
+    aufwand = {"Rechnung": 1.0, "Lieferung": 1.5, "Technik": 3.0, "Konto": 0.8, "Sonstiges": 1.2}
+    zufall = random.Random(12)
+    zeilen = []
+    tag = date(2026, 1, 1)
+    while tag <= date(2026, 9, 30):
+        if tag.weekday() < 5:
+            for _ in range(zufall.randint(0, 3)):
+                kategorie = zufall.choices(list(kategorien), weights=list(kategorien.values()))[0]
+                kanal = zufall.choices(list(kanaele), weights=list(kanaele.values()))[0]
+                stunden = round(zufall.uniform(0.2, 4.0) * aufwand[kategorie], 1)
+                geloest = "ja" if zufall.random() < loesungsquote[kategorie] else "nein"
+                zeilen.append((tag, kanal, kategorie, stunden, geloest))
+        tag += timedelta(days=1)
+    return zeilen
+
+
 def _text(wert: object) -> str:
     if isinstance(wert, date):
         return f"{wert:%d.%m.%Y}"
@@ -72,13 +100,18 @@ def schreibe_csv(pfad: Path, kopf: list[str], zeilen: list[tuple]) -> Path:
 
 
 def schreibe_alle(ordner: Path = RUNS) -> dict[str, Path]:
-    """Schreibt beide Dateien und liefert {Datensatz: Pfad}."""
+    """Schreibt alle Dateien und liefert {Datensatz: Pfad}."""
     return {
         "sales": schreibe_csv(
             ordner / "demo_sales.csv", ["datum", "region", "produktkategorie", "menge", "umsatz"], sales_zeilen()
         ),
         "aktivitaet": schreibe_csv(
             ordner / "demo_aktivitaet.csv", ["zeitpunkt", "person", "aktion", "dauer_min"], aktivitaet_zeilen()
+        ),
+        "tickets": schreibe_csv(
+            ordner / "demo_tickets.csv",
+            ["eingang", "kanal", "kategorie", "bearbeitungszeit_h", "geloest"],
+            tickets_zeilen(),
         ),
     }
 

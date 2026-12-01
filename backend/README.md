@@ -19,9 +19,11 @@ Schritt 3 liegt nicht hier, sondern bei Dominik unter `frontend/src/dashboard_fr
 | `src/pipeline/harness/validators.py` | Prüfschichten für generiertes SQL (ADR 0008), u. a. „ein Einzelwert hat genau eine Spalte“, „FROM vorhanden“ und „keine Division zweier ganzer Zahlen“; jedes SQL läuft bei der Prüfung höchstens 10 Sekunden | 5.4 |
 | `src/pipeline/schritte/schritt1_datenmodell.py` | CSV prüfen und in SQLite laden, Schema (Spalten, Typ, Beispielwerte) aus der Datenbank lesen und gegen das Artefakt abgleichen, ohne Sprachmodell (ADR 0007) | 5.3 |
 | `src/pipeline/schritte/schritt2_query.py` | je KPI ein SQL vom Sprachmodell, geprüft durch die Prüfschichten, mit Reparaturschleife (höchstens 3 Versuche, danach einmal das Fallback-Modell) | 5.4 |
+| `src/pipeline/intent.py` | Prototyp Intent Layer (ADR 0010): Das Modell beschreibt die KPI in einer festen Struktur, der Code prüft sie gegen die Daten und baut daraus das SQL; was nicht hineinpasst, übernimmt Schritt 2. Noch nicht in `run.py` eingebunden | 8.3 |
 | `src/pipeline/schritte/schritt4_doku.py` | Beschreibung des Dashboards für den Anwender (Tab „Über dieses Dashboard“ und `README.md` im Paket): Fakten aus der Vorlage, nur die Erklärtexte vom Sprachmodell (ein Aufruf) | 5.6 |
 | `src/pipeline/run.py` | ein Aufruf erzeugt das vollständige Paket: `pipeline()` für das Frontend, Befehl `dashframe-run` für das Terminal | 5.7 |
-| `tools/testdaten.py` | synthetische Testdaten mit festem Seed: Sales (192 Zeilen) und Aktivitätsmonitor (495 Zeilen) | – |
+| `tools/testdaten.py` | synthetische Testdaten mit festem Seed: Sales (192 Zeilen), Aktivitätsmonitor (495 Zeilen), Support-Tickets (301 Zeilen, nur Messung) | – |
+| `tools/testset_holdout.py`, `tools/testset/tickets/` | zweites, unabhängiges Testset mit 8 KPIs und Vorregistrierung der Auswertung; Artefakt des Ticket-Datensatzes | 8.3 |
 | `tools/testset_sql.py`, `tools/messung_sql.py` | Testset mit 15 KPIs und Referenzwerten; misst, wie viele davon ein Modell in Schritt 2 richtig löst | 8.3 |
 | `tools/messung_modellwahl.py`, `tools/messung_opencode.py` | Messungen zur Modellwahl und zum Vergleich mit OpenCode (ADR 0004, 0006) | – |
 | `runs/` | lokales Run-Protokoll (`metrics.jsonl`), Testdaten und Messergebnisse, wird nicht eingecheckt | 5.2 |
@@ -64,7 +66,7 @@ Die `.env` bleibt lokal und wird nicht eingecheckt.
 | Variable | Bedeutung |
 |---|---|
 | `OLLAMA_URL` | Adresse des Ollama-Servers |
-| `MODELL` | Standardmodell, laut ADR 0006 `qwen3:8b` |
+| `MODELL` | Standardmodell, derzeit `qwen3:8b`; vorgeschlagen ist `qwen3.5:35b-a3b` (ADR 0006, Nachtrag 29.11.2026, Beschluss im Jour fixe) |
 | `FALLBACK_MODELL` | Ausweichmodell, wenn die Antwort abgeschnitten oder kein gültiges JSON ist; leer = kein Fallback. Das Modell muss installiert sein (`ollama pull qwen3:14b`); fehlt es, bleibt die erste Antwort erhalten |
 
 Das Run-Protokoll `runs/metrics.jsonl` hat zwei Arten von Zeilen, erkennbar am Feld `art`:
@@ -122,6 +124,12 @@ Das Messwerkzeug lässt Schritt 2 auf einem festen Testset mit 15 KPIs laufen, v
 python tools/messung_sql.py --modell qwen3:8b
 python tools/messung_sql.py --modell qwen3:8b --fallback qwen3:14b
 python tools/messung_sql.py --modell qwen3:8b --fall Zielerreichung
+python tools/messung_sql.py --modell qwen3:8b --testset holdout
+python tools/messung_sql.py --modell qwen3:8b --variante intent
 ```
+
+`--variante intent` misst über den Intent Layer statt über Schritt 2 wie heute. Die Spalte `weg` in der CSV zeigt, ob das SQL aus der Struktur gebaut wurde (`intent`) oder Schritt 2 übernehmen musste (`schritt2`), die Spalte `klartext`, was laut Struktur gerechnet wird.
+
+`--testset holdout` misst das zweite, unabhängige Testset (8 KPIs). An ihm wird nichts entwickelt oder angepasst; Regeln, Varianten und Entscheidungsregel sind vorab in `tools/testset_holdout.py` festgelegt (Vorregistrierung).
 
 Je KPI lautet das Ergebnis `richtig`, `falsch` (geprüftes, aber falsches SQL: der gefährliche Fall), `abbruch` (kein gültiges SQL, ehrlich) oder `abgelehnt` (berechenbare KPI fälschlich abgelehnt). Die Zusammenfassung erscheint im Terminal; Details je KPI (SQL, Versuche, Tokens, Dauer) stehen in `runs/messung_sql.csv`, jeder Aufruf und jede Prüfung in `runs/messung_sql.jsonl`. Neue Fälle kommen in `tools/testset_sql.py`. Ein Test stellt sicher, dass jede Referenz alle Prüfschichten besteht.
