@@ -2,7 +2,7 @@
 
 import pytest
 
-from pipeline.run import main
+from pipeline.run import ansehen_befehl, main
 
 
 @pytest.fixture
@@ -53,3 +53,16 @@ def test_falscher_artefakt_pfad_nennt_den_ordner(tmp_path, csv, capsys):
     assert code == 1
     assert f"Im Ordner {(tmp_path / 'gibtsnicht').resolve()} gibt es keine artefakt.yaml" in fehler
     assert "Prüfen Sie den Pfad zum Artefakt-Ordner" in fehler
+
+
+@pytest.mark.parametrize(
+    ("windows", "anfang"),
+    [(True, '$env:DASHBOARD_CONFIG="'), (False, "DASHBOARD_CONFIG=")],
+)
+def test_ansehen_befehl_passt_zur_shell(tmp_path, windows, anfang):
+    """PowerShell versteht VAR=wert vor einem Befehl nicht (Probelauf 02.12.2026); dort $env:VAR="wert"; Befehl."""
+    befehl = ansehen_befehl(tmp_path / "dashboard.json", windows=windows)
+
+    assert befehl.startswith(anfang)
+    assert str((tmp_path / "dashboard.json").resolve()) in befehl
+    assert befehl.endswith("streamlit run src/dashboard_framework/runner/app.py")

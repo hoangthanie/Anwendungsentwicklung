@@ -101,7 +101,20 @@ Gute KI gibt es nicht zum Nulltarif; hier zeigt sich das konkret als besser ausg
 ### Konsequenzen
 - Nach dem Beschluss im Jour fixe: `backend/.env.example` auf `MODELL=qwen3.5:35b-a3b` und leeres `FALLBACK_MODELL`, `backend/README.md` (Installation: `ollama pull qwen3.5:35b-a3b`). Bis dahin bleibt `.env.example` unverändert.
 - Mindestausstattung des Pipeline-Rechners (12 GB Grafikspeicher, 32 GB Arbeitsspeicher) ins Begleitdokument und ins Angebot aufnehmen.
-- Die Schritte 3 und 4 sind mit qwen3.5:35b-a3b bisher nur in einem vollständigen Probelauf der Pipeline mit dem Sales-Artefakt (27.11.) gelaufen, ohne Fehler. Vor dem Beschluss: je ein Probelauf für das Sales-Dashboard und den Aktivitätsmonitor.
+- Die ganze Pipeline mit qwen3.5:35b-a3b ist für beide Beispiel-Dashboards erprobt (Probelauf 02.12.2026, unten).
+
+### Probelauf 02.12.2026: ganze Pipeline mit qwen3.5:35b-a3b
+Beide Beispiel-Dashboards mit den Artefakten aus `frontend/artefakte/` und den Demo-Daten, Befehl `dashframe-run`, alle vier Schritte:
+
+| Dashboard | KPIs | richtig im ersten Versuch | Reparaturen / Fallback | Tokens rein (alle Schritte) |
+|---|---|---|---|---|
+| Sales | 4 | 4 | keine | 4.281 |
+| Aktivitätsmonitor | 3 | 3 | keine | 3.091 |
+
+- Alle Ergebnisse von Hand gegen die Daten geprüft. „Zielerreichung ggü. Vorperiode“ liefert 1,2281, den Referenzwert. Mit genau dieser Formulierung („im aktuellen Monat geteilt durch die im Vormonat“) war qwen3:8b in den Probeläufen 7–10 gescheitert (ADR 0008); qwen3.5:35b-a3b löst sie im ersten Versuch.
+- Schritt 3 (Darstellung) und Schritt 4 (Doku) liefen ohne Fehler, jeweils mit einem Aufruf; die Diagrammarten passen (Balken, Linie, Tabelle, einzelne Zahl).
+- Dauer: der erste Aufruf 20,6 s (Modell wird geladen), danach 1,4 bis 8,4 s je Aufruf.
+- Dabei gefundene und behobene Fehler: Die Doku nannte das Fallback-Modell fest „größeres Modell“, was bei qwen3.5:35b-a3b als Hauptmodell nicht stimmt (jetzt neutral „ein zweites Modell“); der Hinweis „Ansehen“ von `dashframe-run` war unter PowerShell nicht ausführbar (jetzt je nach Betriebssystem).
 
 ### Grenzen
 - Kleine Stichprobe: 15 + 8 KPIs, je Variante ein Lauf (temperature 0, reproduzierbar).
