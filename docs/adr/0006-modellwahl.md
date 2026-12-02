@@ -90,6 +90,7 @@ Gute KI gibt es nicht zum Nulltarif; hier zeigt sich das konkret als besser ausg
 | B: qwen3:14b | passt ganz in 12 GB Grafikspeicher; mit Intent Layer stark (15 / 0 auf dem ersten Testset) | mit Schritt 2 wie heute 2 stille Fehler auf dem Holdout; der Intent Layer ist nicht in der Pipeline (ADR 0010) |
 | **C: qwen3.5:35b-a3b für alle Schritte** | 2 stille Fehler über alle Messungen, 0 auf dem Holdout; wenigste Tokens; ein Modell für alles | mindestens 32 GB Arbeitsspeicher beim Kunden |
 | D: gemischt (35b für Schritt 2, 8b für Darstellung und Doku) | spart bei Schritt 3 und 4 je ein paar Sekunden | Schritt 3 und 4 wurden nie über Modelle verglichen, also eine ungemessene Entscheidung; spart keine Hardware, weil 35b ohnehin laufen muss; zwei Modelle, Modellwechsel in Ollama, Einstellung je Schritt (Code in `run.py`), doppelter Testaufwand |
+| E: Ternary Bonsai 2.5 27B (PrismML, erschienen 24.11.2026) | Modell der 27B-Klasse in rund 6 GB; würde ganz in 12 GB Grafikspeicher passen, 32 GB Arbeitsspeicher wären nicht nötig | lässt sich nicht über Ollama ansteuern, nur über eine eigene llama.cpp-Version von PrismML; dafür bräuchte die Harness einen zweiten Weg zum Modell und das Projekt eine dauerhafte Abhängigkeit von dieser Version. Für dieses Projekt deshalb nicht weiter verfolgt und nicht gemessen; für eine Weiterentwicklung interessant, sobald Ollama solche Modelle laden kann |
 
 ### Entscheidung (Vorschlag)
 1. **Hauptmodell `qwen3.5:35b-a3b` für alle Pipeline-Schritte**, ohne Denkmodus. Nur eine Einstellung (`MODELL`), kein Code.

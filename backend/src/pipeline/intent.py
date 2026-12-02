@@ -30,13 +30,13 @@ from __future__ import annotations
 
 import copy
 import json
-import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
 from dashboard_framework.harness.dashboard import extrahiere_json
 from dashboard_framework.models.artefakt import Kpi
+from dashboard_framework.runner.sicherheit import verbinde_nur_lesend
 
 from pipeline.harness.validators import SqlPruefFehler
 from pipeline.schritte import schritt2_query
@@ -198,7 +198,7 @@ def _ist_zahl(typ: str) -> bool:
 
 
 def _vorhandene_werte(daten: _Daten, spalte: str) -> list:
-    with closing(sqlite3.connect(daten.db_pfad)) as verbindung:
+    with closing(verbinde_nur_lesend(daten.db_pfad)) as verbindung:  # nur lesend wie alle Zugriffe der Pipeline (US-14)
         return [z[0] for z in verbindung.execute(
             f'SELECT DISTINCT "{spalte}" FROM "{daten.tabelle}" ORDER BY 1 LIMIT {MAX_WERTE + 1}'
         )]
