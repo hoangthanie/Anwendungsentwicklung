@@ -141,7 +141,7 @@ def test_entstehung_nennt_modell_und_fallback(artefakt):
     text = doku(artefakt, FakeLLM(erklaert(*SQL), fallback_modell="qwen3:14b"))
 
     assert "Sprachmodell (qwen3:8b)" in text
-    assert "größeres Modell (qwen3:14b)" in text
+    assert "stand ein zweites Modell (qwen3:14b) bereit" in text and "größeres" not in text
 
 
 # --- Ohne brauchbare Erklärung bleibt die Beschreibung vollständig ---------------------------------------

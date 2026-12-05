@@ -101,7 +101,13 @@ Der Befehl zeigt an, welcher Schritt gerade läuft. Am Ende liegt das Paket in `
 Der Ordner läuft so, wie er ist: lokal mit dem Runner oder auf dem Raspberry Pi, dort den Inhalt nach `/srv/dashboards/aktuell` kopieren.
 Ein vorhandenes Paket wird nur mit `--ueberschreiben` ersetzt, und erst dann, wenn das neue fertig ist. Scheitert ein Schritt, entsteht kein Paket. Der Befehl nennt den Schritt, die Gründe und was zu tun ist, und endet mit Exit-Code 1.
 
-Lokal ansehen (im Ordner `frontend` mit dessen venv):
+Lokal ansehen (im Ordner `frontend` mit dessen venv). `dashframe-run` gibt den passenden Befehl am Ende selbst aus.
+
+PowerShell (Windows):
+```powershell
+$env:DASHBOARD_CONFIG="..\backend\ausgabe\sales\dashboard.json"; streamlit run src/dashboard_framework/runner/app.py
+```
+bash/zsh (Linux, macOS):
 ```
 DASHBOARD_CONFIG=../backend/ausgabe/sales/dashboard.json streamlit run src/dashboard_framework/runner/app.py
 ```

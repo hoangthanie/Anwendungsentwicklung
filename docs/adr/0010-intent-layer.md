@@ -108,6 +108,6 @@ Offen für den Jour fixe: Entscheidet sich das Team bei der Modellwahl für qwen
 
 ## Grenzen der Aussage
 - Kleine Stichprobe: 15 + 8 KPIs, je Variante ein Lauf (temperature 0, reproduzierbar, aber ohne Streuung über Formulierungen).
-- Testsets, Referenzen und Intent Layer stammen vom selben Entwickler. Gegenmaßnahmen: Vorregistrierung vor dem Intent-Code, neuer Datensatz, Formulierungen in Anwendersprache und bewusst anders als im ersten Testset, Entwicklung nur am ersten Testset. Die verbleibende Unschärfe: Der Entwickler kannte beim Bau des Intent Layers die Holdout-KPIs. Abweichungen vom ursprünglichen Plan stehen in der Vorregistrierung (Abschnitt 7).
+- Testsets, Referenzen und Intent Layer stammen vom selben Entwickler. Gegenmaßnahmen: Vorregistrierung vor dem Intent-Code, neuer Datensatz, Formulierungen in Anwendersprache und bewusst anders als im ersten Testset, Entwicklung nur am ersten Testset. Die verbleibende Unschärfe: Der Entwickler kannte beim Bau des Intent Layers die Holdout-KPIs. Abweichungen vom ursprünglichen Plan stehen in der Vorregistrierung (Punkt 7 im Modulkopf von `backend/tools/testset_holdout.py`).
 - Die Prozent-Prüfung hängt an deutschen Suchwörtern.
 - Die Reihenfolge von Vorregistrierung, Einfrieren und Messung ist nur durch die lokalen Commit-Zeitstempel belegt, weil die Commits erst nach den Messungen gepusht wurden. Für künftige Vorregistrierungen: vor der ersten Messung pushen, dann trägt GitHub einen unabhängigen Zeitpunkt.
