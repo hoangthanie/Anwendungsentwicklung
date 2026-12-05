@@ -17,3 +17,4 @@ Neue Entscheidung: `0000-vorlage.md` kopieren, nächste Nummer vergeben, als PR 
 | [0008](0008-pruefschichten-sql.md) | Prüfschichten für generiertes SQL | vorgeschlagen |
 | [0009](0009-schritt4-und-pipeline-lauf.md) | Schritt 4 und Pipeline-Lauf: Doku für den Anwender, ein Aufruf, keine halben Pakete | vorgeschlagen |
 | [0010](0010-intent-layer.md) | Intent Layer für Schritt 2: Prototyp gemessen, vorerst nicht in die Pipeline | vorgeschlagen |
+| [0011](0011-frontend-backend-zusammenfuehren.md) | Frontend und Backend zusammenführen: vom Knopf zum Dashboard auf dem Pi | teilweise entschieden, Rest vorgeschlagen |

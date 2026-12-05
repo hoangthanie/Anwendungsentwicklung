@@ -90,6 +90,7 @@ Gute KI gibt es nicht zum Nulltarif; hier zeigt sich das konkret als besser ausg
 | B: qwen3:14b | passt ganz in 12 GB Grafikspeicher; mit Intent Layer stark (15 / 0 auf dem ersten Testset) | mit Schritt 2 wie heute 2 stille Fehler auf dem Holdout; der Intent Layer ist nicht in der Pipeline (ADR 0010) |
 | **C: qwen3.5:35b-a3b für alle Schritte** | 2 stille Fehler über alle Messungen, 0 auf dem Holdout; wenigste Tokens; ein Modell für alles | mindestens 32 GB Arbeitsspeicher beim Kunden |
 | D: gemischt (35b für Schritt 2, 8b für Darstellung und Doku) | spart bei Schritt 3 und 4 je ein paar Sekunden | Schritt 3 und 4 wurden nie über Modelle verglichen, also eine ungemessene Entscheidung; spart keine Hardware, weil 35b ohnehin laufen muss; zwei Modelle, Modellwechsel in Ollama, Einstellung je Schritt (Code in `run.py`), doppelter Testaufwand |
+| E: Ternary Bonsai 2.5 27B (PrismML, erschienen 24.11.2026) | Modell der 27B-Klasse in rund 6 GB; würde ganz in 12 GB Grafikspeicher passen, 32 GB Arbeitsspeicher wären nicht nötig | lässt sich nicht über Ollama ansteuern, nur über eine eigene llama.cpp-Version von PrismML; dafür bräuchte die Harness einen zweiten Weg zum Modell und das Projekt eine dauerhafte Abhängigkeit von dieser Version. Für dieses Projekt deshalb nicht weiter verfolgt und nicht gemessen; für eine Weiterentwicklung interessant, sobald Ollama solche Modelle laden kann |
 
 ### Entscheidung (Vorschlag)
 1. **Hauptmodell `qwen3.5:35b-a3b` für alle Pipeline-Schritte**, ohne Denkmodus. Nur eine Einstellung (`MODELL`), kein Code.
@@ -100,7 +101,20 @@ Gute KI gibt es nicht zum Nulltarif; hier zeigt sich das konkret als besser ausg
 ### Konsequenzen
 - Nach dem Beschluss im Jour fixe: `backend/.env.example` auf `MODELL=qwen3.5:35b-a3b` und leeres `FALLBACK_MODELL`, `backend/README.md` (Installation: `ollama pull qwen3.5:35b-a3b`). Bis dahin bleibt `.env.example` unverändert.
 - Mindestausstattung des Pipeline-Rechners (12 GB Grafikspeicher, 32 GB Arbeitsspeicher) ins Begleitdokument und ins Angebot aufnehmen.
-- Die Schritte 3 und 4 sind mit qwen3.5:35b-a3b bisher nur in einem vollständigen Probelauf der Pipeline mit dem Sales-Artefakt (27.11.) gelaufen, ohne Fehler. Vor dem Beschluss: je ein Probelauf für das Sales-Dashboard und den Aktivitätsmonitor.
+- Die ganze Pipeline mit qwen3.5:35b-a3b ist für beide Beispiel-Dashboards erprobt (Probelauf 02.12.2026, unten).
+
+### Probelauf 02.12.2026: ganze Pipeline mit qwen3.5:35b-a3b
+Beide Beispiel-Dashboards mit den Artefakten aus `frontend/artefakte/` und den Demo-Daten, Befehl `dashframe-run`, alle vier Schritte:
+
+| Dashboard | KPIs | richtig im ersten Versuch | Reparaturen / Fallback | Tokens rein (alle Schritte) |
+|---|---|---|---|---|
+| Sales | 4 | 4 | keine | 4.281 |
+| Aktivitätsmonitor | 3 | 3 | keine | 3.091 |
+
+- Alle Ergebnisse von Hand gegen die Daten geprüft. „Zielerreichung ggü. Vorperiode“ liefert 1,2281, den Referenzwert. Mit genau dieser Formulierung („im aktuellen Monat geteilt durch die im Vormonat“) war qwen3:8b in den Probeläufen 7–10 gescheitert (ADR 0008); qwen3.5:35b-a3b löst sie im ersten Versuch.
+- Schritt 3 (Darstellung) und Schritt 4 (Doku) liefen ohne Fehler, jeweils mit einem Aufruf; die Diagrammarten passen (Balken, Linie, Tabelle, einzelne Zahl).
+- Dauer: der erste Aufruf 20,6 s (Modell wird geladen), danach 1,4 bis 8,4 s je Aufruf.
+- Dabei gefundene und behobene Fehler: Die Doku nannte das Fallback-Modell fest „größeres Modell“, was bei qwen3.5:35b-a3b als Hauptmodell nicht stimmt (jetzt neutral „ein zweites Modell“); der Hinweis „Ansehen“ von `dashframe-run` war unter PowerShell nicht ausführbar (jetzt je nach Betriebssystem).
 
 ### Grenzen
 - Kleine Stichprobe: 15 + 8 KPIs, je Variante ein Lauf (temperature 0, reproduzierbar).

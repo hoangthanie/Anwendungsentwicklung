@@ -243,7 +243,8 @@ def erzeuge_doku(
     else:
         wo = ""
     eskalation = (
-        f" Gelang das nach drei Versuchen nicht, hat ein größeres Modell ({fallback}) die Aufgabe übernommen." if fallback else ""
+        # neutral formuliert: Das Fallback-Modell kann größer oder kleiner sein als das Hauptmodell (ADR 0006)
+        f" Für den Fall, dass das nach drei Versuchen nicht gelingt, stand ein zweites Modell ({fallback}) bereit." if fallback else ""
     )
     z += [
         "## Wie ist das Dashboard entstanden?",

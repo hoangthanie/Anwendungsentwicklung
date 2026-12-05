@@ -18,6 +18,7 @@ Jeder Fehler wird zu PipelineFehler: welcher Schritt, welche Gründe, was der An
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 import tempfile
@@ -196,6 +197,15 @@ def _einsetzen(arbeit: Path, ziel: Path) -> None:
     shutil.rmtree(alt, ignore_errors=True)
 
 
+def ansehen_befehl(dashboard_json: Path, windows: bool | None = None) -> str:
+    """Befehl, um das Paket lokal mit dem Runner anzusehen (im Ordner frontend), in der Schreibweise der Shell:
+    PowerShell unter Windows, sonst bash/zsh."""
+    windows = os.name == "nt" if windows is None else windows
+    pfad = Path(dashboard_json).resolve()
+    start = "streamlit run src/dashboard_framework/runner/app.py"
+    return f'$env:DASHBOARD_CONFIG="{pfad}"; {start}' if windows else f"DASHBOARD_CONFIG={pfad} {start}"
+
+
 def main(argv: list[str] | None = None, llm=None) -> int:
     """Befehl dashframe-run (US-08.2). Rückgabe 0 = Paket erzeugt, 1 = Fehler (Meldung auf stderr)."""
     parser = argparse.ArgumentParser(
@@ -219,7 +229,7 @@ def main(argv: list[str] | None = None, llm=None) -> int:
     except PipelineFehler as fehler:
         print(fehler.als_text(), file=sys.stderr)
         return 1
-    print(f"\nAnsehen (im Ordner frontend):\n  DASHBOARD_CONFIG={(ziel / 'dashboard.json').resolve()} streamlit run src/dashboard_framework/runner/app.py")
+    print(f"\nAnsehen (im Ordner frontend):\n  {ansehen_befehl(ziel / 'dashboard.json')}")
     return 0
 
 
