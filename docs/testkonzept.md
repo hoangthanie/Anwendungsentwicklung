@@ -1,7 +1,7 @@
 # Testkonzept
 
 **AP 8.1 – Testkonzept & Testfälle** · verantwortlich: Stephanie Jayhooni (SJ) · Mitwirkende: alle
-Stand: 01.12.2026 (überarbeitet nach Review von DZ in PR #18) · Status: Entwurf, Freigabe im Jour fixe
+Stand: 05.12.2026 (überarbeitet nach Review von DZ in PR #18) · Status: Entwurf, Freigabe im Jour fixe
 
 Dieses Dokument legt fest, **was** wir testen, **womit**, **wann** und **woran wir erkennen, dass es reicht**. Es bündelt, was im Repository schon existiert (User Stories, pytest-Tests, CI, Messwerkzeug), damit alle dieselbe Grundlage haben.
 
@@ -31,7 +31,7 @@ Darüber hinaus soll das Testkonzept das Top-Risiko des Projekts absichern: **fa
 | **Unit-Tests** | einzelne Funktionen: Validatoren, Pydantic-Modelle, Prüfschichten, Harness | `frontend/tests/`, `backend/tests/` | Entwickler des Codes | mit jedem PR |
 | **Story-Tests** | je Akzeptanzkriterium `US-xx.y` ein Test, Marker `@pytest.mark.story(...)` | `frontend/tests/stories/`, `backend/tests/test_usXX_*.py` | Entwickler, Vorlage SJ | mit jedem PR |
 | **Integrationstests** | Zusammenspiel der Schritte mit Fake-Modell, z. B. Schritt 3 mit echter `LLM`-Klasse, Pipeline Ende zu Ende | `backend/tests/test_us08_12_pipeline.py`, `test_run.py` | DZ | mit jedem PR |
-| **Modell-Messung** | Schritt 2 mit echtem Modell auf 15 Referenz-KPIs (Abschnitt 6) | `backend/tools/messung_sql.py` | SJ / DZ | bei Modell- oder Prompt-Änderung, vor Meilensteinen |
+| **Modell-Messung** | Schritt 2 mit echtem Modell auf 15 Referenz-KPIs und 8 Holdout-KPIs (Abschnitt 6 und 6.1) | `backend/tools/messung_sql.py` | SJ / DZ | bei Modell- oder Prompt-Änderung, vor Meilensteinen |
 | **E2E-Test auf dem Pi** | Formular → Paket → Dashboard auf dem Raspberry Pi | manuell, Protokoll (AP 8.4) | SJ | vor M4 Feature Freeze |
 | **Abnahme** | Anforderungen gegen Ergebnis prüfen | Abnahmeprotokoll (AP 8.5) | SJ, alle | vor M4 |
 
@@ -58,6 +58,7 @@ Darüber hinaus soll das Testkonzept das Top-Risiko des Projekts absichern: **fa
 - `backend/tools/testdaten.py` erzeugt die Daten mit **festem Seed**, also bei jedem Lauf identisch:
   - **Sales** (Tabelle `absatz`): 192 Zeilen, Januar bis Dezember 2026
   - **Aktivitätsmonitor** (Tabelle `aktivitaeten`): 495 Zeilen, Januar bis Juni 2026, ausgedachte Namen. Dient auch als zweites Dashboard für den Generizitätsnachweis (AP 7.4, US-12).
+  - **Support-Tickets** (Tabelle `tickets`): 301 Zeilen, Januar bis September 2026, mit Ja/Nein-Spalte. Nur für das Holdout (Abschnitt 6.1), Artefakt unter `backend/tools/testset/tickets/`.
 - Kleine Testdaten direkt in den Tests (z. B. 5 Zeilen mit bekannten Summen Nord = 150, Süd = 70, Ost = 30) für Unit- und Story-Tests.
 - Fehlerhafte Beispieldateien unter `frontend/examples/testdateien/` für die Prüfung der Uploads (falsche Spalten, Tippfehler, falsche Typen).
 
@@ -131,9 +132,11 @@ python tools/messung_sql.py --modell qwen3:8b --variante intent
 |---|---|
 | `falsch` | **0** bei allen einfachen und mittleren KPIs |
 | `richtig` | ≥ 12 von 15 mit der gewählten Standard-Konfiguration |
+| K09 | wird immer begründet abgelehnt |
 
 Stand nach Messung 2: Nur **qwen3.5:35b-a3b** erfüllt alle drei Zielwerte. qwen3:14b hatte einen stillen Fehler bei einer mittleren KPI, qwen3:8b kam auf 11 von 15. Deshalb werden Zielwerte und Modellwahl gemeinsam beschlossen.
-| K09 | wird immer begründet abgelehnt |
+
+Auch auf dem Holdout hatte nur qwen3.5:35b-a3b in beiden Varianten 0 stille Fehler (ADR 0010). Der Vorschlag zur Modellwahl steht in ADR 0006, Nachtrag 29.11.
 
 ## 8. Rückverfolgbarkeit: Anforderung → Test
 
