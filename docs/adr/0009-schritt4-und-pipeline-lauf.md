@@ -1,6 +1,6 @@
 # ADR 0009: Schritt 4 und Pipeline-Lauf – Doku für den Anwender, ein Aufruf, keine halben Pakete
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026): A2, B2, C2, D2, E2 und F2
 - **Datum:** 23.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 5.6, 5.7 (DZ)
 
 ## Kontext

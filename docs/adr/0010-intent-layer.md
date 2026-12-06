@@ -1,6 +1,6 @@
 # ADR 0010: Intent Layer für Schritt 2 – Prototyp gemessen, vorerst nicht in die Pipeline
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026): Der Intent Layer bleibt als Prototyp im Repository und wird für die Präsentation nicht eingebunden
 - **Datum:** 29.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 8.3 (DZ)
 
 ## Kontext
@@ -85,7 +85,7 @@ Lücke der Vorregistrierung: Sie legte weder fest, was bei 0 stillen Fehlern gil
 6. **qwen3:8b** ergänzt ungefragt einen Nenner („Durchschnitt geteilt durch Anzahl“), wie schon im ersten Testset. Das ist ein Muster des Modells, keine Prüfung kann es ohne Kenntnis der Absicht erkennen.
 7. **Tokens:** Bei 8b und 14b kostet der Intent Layer auf dem Holdout rund 70 % mehr, vor allem durch Übergaben an Schritt 2. Bei 35b ist der Unterschied gering.
 
-## Entscheidung (Vorschlag)
+## Entscheidung (angenommen im Jour fixe 05.12.2026)
 Der Intent Layer bleibt **Prototyp im Backend und wird vor dem Code-Freeze am 15.01.2027 nicht in `run.py` eingebunden.**
 
 Begründung:
@@ -94,7 +94,7 @@ Begründung:
 - Sein größter Vorteil, der lesbare Klartext, entfaltet sich erst mit einem Bestätigungsschritt im Frontend. Der würde Mehraufwand für das Frontend bedeuten, den der Mittelweg ausschließt.
 - Die Timebox endet am Jour fixe; danach haben PSP 7.3 und 7.4 Vorrang.
 
-Offen für den Jour fixe: Entscheidet sich das Team bei der Modellwahl für qwen3:14b (in ADR 0006 als kleines Profil vorgesehen), kann über einen Einbau neu entschieden werden, weil der Nutzen für dieses Modell belegt ist.
+Beschluss im Jour fixe am 05.12.2026: Das Team hat qwen3.5:35b-a3b als Hauptmodell gewählt (ADR 0006). Damit bringt der Intent Layer für die Präsentation keinen Mehrwert, weil das Modell auch ohne ihn alle Messungen und den Probelauf bestanden hat. Er bleibt als Prototyp im Repository; der Ausblick unten gilt weiter.
 
 ## Konsequenzen
 - Code in `backend/src/pipeline/intent.py`, Tests in `backend/tests/test_intent.py`; Messung über `python tools/messung_sql.py --variante intent` (Spalten `weg` und `klartext` in der CSV).

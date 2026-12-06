@@ -1,6 +1,6 @@
 # ADR 0007: Schritt 1 deterministisch, Daten über die gemeinsamen Bausteine laden
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026): A ohne C, Schritt 1 ohne Sprachmodell über die gemeinsamen Bausteine
 - **Datum:** 11.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 5.3 (DZ)
 
 ## Kontext

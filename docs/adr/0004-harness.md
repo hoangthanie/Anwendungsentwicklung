@@ -1,6 +1,6 @@
 # ADR 0004: Agent-Harness: eigene Mini-Harness statt OpenCode
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026): B, eigene Mini-Harness
 - **Datum:** 08.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 5.1 (DZ)
 
 ## Kontext

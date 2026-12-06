@@ -1,6 +1,6 @@
 # ADR 0006: Modellwahl: ohne Denkmodus – Hauptmodell qwen3.5:35b-a3b statt qwen3:8b
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026) in der Fassung des Nachtrags vom 29.11.2026: Hauptmodell qwen3.5:35b-a3b für alle Schritte, ohne Denkmodus, kein Fallback-Modell
 - **Datum:** 08.11.2026, revidiert 29.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 5.1 (DZ)
 - **Revision:** Die Entscheidung vom 08.11. für qwen3:8b wird durch den Nachtrag vom 29.11.2026 (unten) ersetzt. Der ursprüngliche Text bleibt stehen, damit nachvollziehbar ist, warum zuerst anders entschieden wurde. Der Denkmodus bleibt aus.
 
@@ -92,14 +92,15 @@ Gute KI gibt es nicht zum Nulltarif; hier zeigt sich das konkret als besser ausg
 | D: gemischt (35b für Schritt 2, 8b für Darstellung und Doku) | spart bei Schritt 3 und 4 je ein paar Sekunden | Schritt 3 und 4 wurden nie über Modelle verglichen, also eine ungemessene Entscheidung; spart keine Hardware, weil 35b ohnehin laufen muss; zwei Modelle, Modellwechsel in Ollama, Einstellung je Schritt (Code in `run.py`), doppelter Testaufwand |
 | E: Ternary Bonsai 2.5 27B (PrismML, erschienen 24.11.2026) | Modell der 27B-Klasse in rund 6 GB; würde ganz in 12 GB Grafikspeicher passen, 32 GB Arbeitsspeicher wären nicht nötig | lässt sich nicht über Ollama ansteuern, nur über eine eigene llama.cpp-Version von PrismML; dafür bräuchte die Harness einen zweiten Weg zum Modell und das Projekt eine dauerhafte Abhängigkeit von dieser Version. Für dieses Projekt deshalb nicht weiter verfolgt und nicht gemessen; für eine Weiterentwicklung interessant, sobald Ollama solche Modelle laden kann |
 
-### Entscheidung (Vorschlag)
+### Entscheidung (angenommen im Jour fixe 05.12.2026)
 1. **Hauptmodell `qwen3.5:35b-a3b` für alle Pipeline-Schritte**, ohne Denkmodus. Nur eine Einstellung (`MODELL`), kein Code.
 2. **Kein Fallback-Modell** (`FALLBACK_MODELL` leer): Die Eskalation fängt stille Fehler nicht ab, und technische Fehler (abgeschnitten, ungültiges JSON) kamen in keiner Messung vor. Ein schwächeres Modell hinter einem stärkeren bringt keinen Nutzen.
 3. **Kleines Profil** für Rechner mit 12 GB Grafikspeicher und weniger als 32 GB Arbeitsspeicher: `qwen3:14b`. Mit Schritt 2 wie heute solide (Messung 2: 14 von 15), am besten mit dem Intent Layer; dessen Einbau ist nach dem Projekt vorgesehen (ADR 0010, Ausblick).
 4. **qwen3:8b nicht mehr für Schritt 2.**
 
 ### Konsequenzen
-- Nach dem Beschluss im Jour fixe: `backend/.env.example` auf `MODELL=qwen3.5:35b-a3b` und leeres `FALLBACK_MODELL`, `backend/README.md` (Installation: `ollama pull qwen3.5:35b-a3b`). Bis dahin bleibt `.env.example` unverändert.
+- Umgesetzt nach dem Beschluss: `backend/.env.example` steht auf `MODELL=qwen3.5:35b-a3b` mit leerem `FALLBACK_MODELL`, `backend/README.md` nennt `ollama pull qwen3.5:35b-a3b`. Begründung des Teams für den Verzicht auf ein Fallback-Modell: qwen3.5:35b-a3b hat alle Messungen und den Probelauf auch ohne Fallback und ohne Intent Layer bestanden.
+- Offen: Die Zielwerte aus dem Testkonzept (`docs/testkonzept.md`, Abschnitt 7) sollten zusammen mit der Modellwahl beschlossen werden; das ist im Jour fixe am 05.12. nicht geschehen. qwen3.5:35b-a3b erfüllt sie (Messung 2: 14 von 15 richtig, der eine stille Fehler bei einer schweren KPI, Kundenzufriedenheit abgelehnt).
 - Mindestausstattung des Pipeline-Rechners (12 GB Grafikspeicher, 32 GB Arbeitsspeicher) ins Begleitdokument und ins Angebot aufnehmen.
 - Die ganze Pipeline mit qwen3.5:35b-a3b ist für beide Beispiel-Dashboards erprobt (Probelauf 02.12.2026, unten).
 
