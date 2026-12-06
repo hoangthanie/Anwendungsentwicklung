@@ -66,8 +66,8 @@ Die `.env` bleibt lokal und wird nicht eingecheckt.
 | Variable | Bedeutung |
 |---|---|
 | `OLLAMA_URL` | Adresse des Ollama-Servers |
-| `MODELL` | Standardmodell, derzeit `qwen3:8b`; vorgeschlagen ist `qwen3.5:35b-a3b` (ADR 0006, Nachtrag 29.11.2026, Beschluss im Jour fixe) |
-| `FALLBACK_MODELL` | Ausweichmodell, wenn die Antwort abgeschnitten oder kein gültiges JSON ist; leer = kein Fallback. Das Modell muss installiert sein (`ollama pull qwen3:14b`); fehlt es, bleibt die erste Antwort erhalten |
+| `MODELL` | Standardmodell für alle Schritte: `qwen3.5:35b-a3b` (ADR 0006, beschlossen 05.12.2026); braucht 12 GB Grafikspeicher und 32 GB Arbeitsspeicher |
+| `FALLBACK_MODELL` | Ausweichmodell, wenn die Antwort abgeschnitten oder kein gültiges JSON ist; leer = kein Fallback (Standard laut ADR 0006). Ein eingetragenes Modell muss installiert sein; fehlt es, bleibt die erste Antwort erhalten |
 
 Das Run-Protokoll `runs/metrics.jsonl` hat zwei Arten von Zeilen, erkennbar am Feld `art`:
 
@@ -80,7 +80,7 @@ Das Feld `lauf` (z. B. `2026-11-23T21:50:12_sales`) ist bei allen Zeilen eines P
 
 ## Dashboard erzeugen
 
-Voraussetzung: Ollama läuft, die Modelle aus der `.env` sind installiert (`ollama pull qwen3:8b`, `ollama pull qwen3:14b`).
+Voraussetzung: Ollama läuft, das Modell aus der `.env` ist installiert (`ollama pull qwen3.5:35b-a3b`).
 
 Im Terminal (Git Bash), im Ordner `backend` mit aktivem venv:
 ```

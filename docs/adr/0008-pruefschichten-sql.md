@@ -1,6 +1,6 @@
 # ADR 0008: Prüfschichten für generiertes SQL
 
-- **Status:** vorgeschlagen (Beschluss im Jour fixe)
+- **Status:** angenommen (Jour fixe 05.12.2026): C, Prüfschichten mit Reparaturschleife
 - **Datum:** 13.11.2026 · **Vorgeschlagen von:** DZ · **PSP:** 5.4 (DZ)
 
 ## Kontext
