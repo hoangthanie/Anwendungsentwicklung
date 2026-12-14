@@ -4,6 +4,7 @@ Jede wichtige Entscheidung bekommt eine kurze Datei – das ist der Nachweis fü
 **Begründung der getroffenen Entscheidungen** im Begleitdokument.
 
 Neue Entscheidung: `0000-vorlage.md` kopieren, nächste Nummer vergeben, als PR einreichen, im Jour fixe beschließen.
+Die ADRs zum Frontend und Raspberry Pi (DB) zählen ab 1001.
 
 | Nr. | Entscheidung | Status |
 |---|---|---|
@@ -18,3 +19,12 @@ Neue Entscheidung: `0000-vorlage.md` kopieren, nächste Nummer vergeben, als PR 
 | [0009](0009-schritt4-und-pipeline-lauf.md) | Schritt 4 und Pipeline-Lauf: Doku für den Anwender, ein Aufruf, keine halben Pakete | angenommen |
 | [0010](0010-intent-layer.md) | Intent Layer für Schritt 2: Prototyp gemessen, vorerst nicht in die Pipeline | angenommen |
 | [0011](0011-frontend-backend-zusammenfuehren.md) | Frontend und Backend zusammenführen: vom Knopf zum Dashboard auf dem Pi | teilweise entschieden, Rest vorgeschlagen |
+| [1001](1001-fachlogik-getrennt-von-streamlit.md) | Fachlogik in reinen Funktionen, Streamlit dünn, Frontend als installierbares Paket | angenommen |
+| [1002](1002-pruefung-im-artefakt-modell.md) | Prüfregeln im Artefakt-Modell, strenge Bezeichner, sicheres YAML-Laden | angenommen |
+| [1003](1003-spaltenverweise-in-anfuehrungszeichen.md) | Spaltenverweise in Anführungszeichen (gespeichert mit Backticks), Datum mit Uhrzeit | angenommen |
+| [1004](1004-schritt3-modell-waehlt-nur-darstellung.md) | Schritt 3: Modell wählt nur die Darstellung, Abbruch statt Ersatzkonfiguration | angenommen |
+| [1005](1005-upload-nur-anhaengen.md) | Daten-Upload im Runner: zunächst nur anhängen, geprüft und atomar | angenommen |
+| [1006](1006-sicherheit-im-runner.md) | Sicherheit im Runner: nur lesendes SQL, neu kodiertes Logo, escaptes HTML | angenommen |
+| [1007](1007-gestaltungssystem-formblatt.md) | Gestaltungssystem „Formblatt“: festes helles Theme, Kundenfarbe nur als Akzent | angenommen |
+| [1008](1008-frontend-komplett-auf-dem-pi.md) | Gesamtes Frontend auf dem Raspberry Pi, Sprachmodell nicht | angenommen |
+| [1009](1009-docker-einrichtung-und-netzwerkzugriff-pi.md) | Docker (zwei Container), Einrichtung per Skript, Zugriff über LAN und Tailscale | angenommen |
